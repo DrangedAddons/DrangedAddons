@@ -192,7 +192,7 @@ public partial class MainWindow
     }
 
     static string LoadError(Exception ex) => ex is RateLimitException
-        ? "GitHub is limiting requests right now. Try again in a few minutes, or add a GitHub token (File → GitHub token…)."
+        ? "GitHub is limiting requests right now. Try again in a few minutes, or sign in to GitHub (File → GitHub sign-in…)."
         : $"Couldn't load this from GitHub: {ex.Message}";
 
     // ---- Header stats and About -----------------------------------------------------------------------------------

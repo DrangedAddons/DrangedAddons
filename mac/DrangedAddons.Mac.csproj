@@ -11,7 +11,7 @@
     <!-- Same name as the Windows app, so the core's InternalsVisibleTo covers both. -->
     <AssemblyName>DrangedAddons</AssemblyName>
     <!-- Releases build with -p:Version from the tag (see .github/workflows). -->
-    <Version>0.43.0</Version>
+    <Version>0.43.1</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>

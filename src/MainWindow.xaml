@@ -11,7 +11,7 @@
             <MenuItem x:Name="OpenFolderMenu" Header="Open AddOns folder" Click="OpenFolder_Click"/>
             <MenuItem x:Name="ChangeFolderMenu" Header="Change game folder…" Click="ChangeFolder_Click"/>
             <MenuItem x:Name="ScanGamesMenu" Header="Scan game folder" Click="ScanGames_Click"/>
-            <MenuItem Header="GitHub token…" Click="GitHubToken_Click"/>
+            <MenuItem Header="GitHub sign-in…" Click="GitHubToken_Click"/>
             <Separator Style="{StaticResource MenuSeparator}"/>
             <MenuItem x:Name="CloseToTrayMenu" Header="Keep running in the tray when closed" IsCheckable="True"
                       Click="CloseToTray_Click"/>
@@ -221,7 +221,7 @@
                     <Button x:Name="WhatsNewButton" Content="What's new" Style="{StaticResource GhostBtn}" Click="WhatsNew_Click"/>
                     <Button x:Name="SelfUpdateButton" Content="Restart to update" Style="{StaticResource ProgressAccentBtn}" Width="170"
                             Click="SelfUpdate_Click" Margin="8,0,0,0"/>
-                    <Button x:Name="TokenButton" Content="Add GitHub token" Style="{StaticResource DangerBtn}"
+                    <Button x:Name="TokenButton" Content="Sign in to GitHub" Style="{StaticResource DangerBtn}"
                             Click="GitHubToken_Click" Margin="8,0,0,0"/>
                 </StackPanel>
                 <TextBlock x:Name="UpdateBannerText" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"
@@ -751,7 +751,7 @@
         <DockPanel Grid.Row="3" Margin="0,8,0,0">
             <TextBlock x:Name="VersionText" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}"
                        ToolTip="Help → Check for app updates"/>
-            <!-- How much of this hour's GitHub allowance has been used; click for the GitHub token window. -->
+            <!-- How much of this hour's GitHub allowance has been used; click for the GitHub sign-in window. -->
             <StackPanel x:Name="UsagePanel" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,18,0"
                         Background="Transparent" Cursor="Hand" Visibility="Collapsed"
                         MouseLeftButtonUp="Usage_Click">

@@ -431,7 +431,7 @@ public partial class MainWindow : Window
         UsageFill.Background = (System.Windows.Media.Brush)FindResource(share > 0.9 ? "DangerBrush" : share > 0.75 ? "AccentBrush" : "MutedBrush");
         UsageText.Text = $"{used:N0} / {access.Limit:N0}";
         UsagePanel.ToolTip = $"{access.Source}\n{used:N0} of {access.Limit:N0} GitHub checks used this hour; resets at {access.Reset.ToLocalTime():t}.\n"
-                             + (access.SignedIn ? "Click to manage your GitHub token." : "Click to add a free GitHub token (5,000 an hour).");
+                             + (access.SignedIn ? "Click to manage your GitHub sign-in." : "Click to sign in to GitHub (5,000 an hour).");
         UsagePanel.Visibility = Visibility.Visible;
     }
 
@@ -453,7 +453,8 @@ public partial class MainWindow : Window
             ShowBanner($"GitHub's hourly limit was reached.{resetText}", BannerKind.Info);
         else
             ShowBanner($"GitHub's limit of 60 checks an hour was reached (you're not signed in).{resetText} " +
-                       "A free GitHub token raises it to 5,000.", BannerKind.Token);
+                       (GitHubClient.SavedTokenProblem is { } problem ? $"Your saved GitHub login isn't being used: {problem}"
+                           : "Signing in to GitHub (free) raises it to 5,000."), BannerKind.Token);
         _rateLimitBanner = _bannerToken;
     }
 

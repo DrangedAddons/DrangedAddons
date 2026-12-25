@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.43.1
+- **Fixed staying signed out after adding a new GitHub token.** Once GitHub turned a token down, the app ignored it
+  until a restart, even when you pasted it again and it said "Saved". Saving a token now gives it a fresh start.
+- When the saved token stops working, the app falls back to the GitHub CLI's login if there is one, instead of
+  dropping to 60 checks an hour.
+- File → GitHub sign-in… (was GitHub token…) says why a saved token isn't being used, in GitHub's words. A new
+  token is checked against the DrangedAddons organisation before it's saved.
+
 ## 0.43.0
 - **DrangedAddons for Mac (preview), for World of Warcraft.** The same addon list, look and layout as the Windows
   app: the version logo and icons, search, the version picker with installed counts, My Addons and Browse,

@@ -49,10 +49,22 @@ public sealed class GitHubClient
     // Only looked for when no token is saved: asking the GitHub CLI starts a process, which on some PCs stalls the desktop.
     static readonly Lazy<Task<string?>> TokenTask = new(() => Task.Run(FindToken));
     static volatile string? _savedToken;
-    static volatile string? _rejectedToken;
 
-    /// <summary>Uses (or, with null, stops using) a token the user saved in the app.</summary>
-    public static void UseSavedToken(string? token) => _savedToken = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
+    // Logins GitHub turned down this run, with its reason. The next login is used instead, and saving a token again
+    // gives it a fresh chance.
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Rejected = new();
+
+    /// <summary>Uses (or, with null, stops using) a login the user saved in the app.</summary>
+    public static void UseSavedToken(string? token)
+    {
+        token = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
+        if (token is not null) Rejected.TryRemove(token, out _);
+        _savedToken = token;
+    }
+
+    /// <summary>Why GitHub turned down the saved login; null while it's fine (or there's none).</summary>
+    public static string? SavedTokenProblem =>
+        _savedToken is { } saved && Rejected.TryGetValue(saved, out var why) ? why : null;
 
     // Test builds only (DRANGEDADDONS_DEV=1): pretend not to be signed in / that GitHub's limit was hit.
     static readonly bool IsDev = Environment.GetEnvironmentVariable("DRANGEDADDONS_DEV") == "1";
@@ -74,19 +86,18 @@ public sealed class GitHubClient
 
     static async Task<string?> CurrentTokenAsync()
     {
-        if (TestAnonymous && _savedToken is null) return null;
-        var token = _savedToken ?? await TokenTask.Value;
-        return token is not null && token == _rejectedToken ? null : token;
+        if (_savedToken is { } saved && !Rejected.ContainsKey(saved)) return saved;
+        if (TestAnonymous) return null;
+        var token = await TokenTask.Value;
+        return token is not null && Rejected.ContainsKey(token) ? null : token;
     }
 
     /// <summary>Where the token in use comes from, for display.</summary>
     static async Task<string> TokenSourceAsync()
     {
         var token = await CurrentTokenAsync();
-        if (token is null && _savedToken is not null && _savedToken == _rejectedToken)
-            return "Not signed in: your saved token has expired or was revoked (add a new one)";
         if (token is null) return "Not signed in";
-        if (token == _savedToken) return "Your GitHub token (saved in DrangedAddons)";
+        if (token == _savedToken) return "Your GitHub login (saved in DrangedAddons)";
         foreach (var name in new[] { "GH_TOKEN", "GITHUB_TOKEN" })
         {
             if (Environment.GetEnvironmentVariable(name)?.Trim() == token) return $"The {name} environment variable";
@@ -109,6 +120,11 @@ public sealed class GitHubClient
             request.Headers.Accept.ParseAdd("application/vnd.github+json");
             if (token is not null) request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {token}");
             using var response = await Http.SendAsync(request);
+            if (response.StatusCode == HttpStatusCode.Unauthorized && tryToken is null && token is not null)
+            {
+                Rejected[token] = ExpiredText;
+                return await GetAccessAsync();
+            }
             if (response.StatusCode == HttpStatusCode.Unauthorized)
                 throw new UnauthorizedAccessException("GitHub didn't accept that token. Check it was copied in full and hasn't expired.");
             response.EnsureSuccessStatusCode();
@@ -120,6 +136,33 @@ public sealed class GitHubClient
                 core.GetProperty("limit").GetInt32(),
                 core.GetProperty("remaining").GetInt32(),
                 DateTimeOffset.FromUnixTimeSeconds(core.GetProperty("reset").GetInt64()));
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    const string ExpiredText = "it has expired or was revoked.";
+
+    /// <summary>
+    /// Checks a login before it's saved: that it's valid, and that it may read the organisation's addons. (The hourly
+    /// allowance alone doesn't show that: an organisation can refuse a token GitHub otherwise accepts.) Null if GitHub
+    /// can't be reached; throws UnauthorizedAccessException with GitHub's reason when it's refused.
+    /// </summary>
+    public static async Task<GitHubAccess?> CheckTokenAsync(string token)
+    {
+        if (await GetAccessAsync(token) is not { } access) return null;
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/orgs/{Org}/repos?type=public&per_page=1");
+            request.Headers.Accept.ParseAdd("application/vnd.github+json");
+            request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {token}");
+            using var response = await Http.SendAsync(request);
+            if (response.StatusCode is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)) return access;
+            var text = await response.Content.ReadAsStringAsync();
+            if (IsRateLimited(response, text)) return access;
+            throw new UnauthorizedAccessException($"The token works, but GitHub won't let it read {Org}'s addons: {GitHubMessage(text)}");
         }
         catch (HttpRequestException)
         {
@@ -883,8 +926,8 @@ public sealed class GitHubClient
         using var response = await Http.SendAsync(request, ct);
         if (response.StatusCode == HttpStatusCode.Unauthorized && token is not null)
         {
-            // Expired or revoked login: carry on anonymously.
-            _rejectedToken = token;
+            // Expired or revoked: carry on with the next login, or anonymously.
+            Rejected[token] = ExpiredText;
             return await FetchJsonAsync(url, ct);
         }
         if (response.StatusCode == HttpStatusCode.NotModified && cached is not null)
@@ -898,9 +941,9 @@ public sealed class GitHubClient
             if (IsRateLimited(response, text)) throw new RateLimitException(ResetTime(response));
             if (token is not null)
             {
-                // The token isn't allowed to see this (e.g. a token tied to the org that's awaiting approval):
-                // public data doesn't need it, so carry on anonymously.
-                _rejectedToken = token;
+                // The token isn't allowed to see this (e.g. the organisation doesn't accept this kind of token):
+                // public data doesn't need it, so carry on with the next login, or anonymously.
+                Rejected[token] = GitHubMessage(text) is { Length: > 0 } why ? "GitHub refused it: " + why : "GitHub refused it.";
                 return await FetchJsonAsync(url, ct);
             }
             throw new HttpRequestException($"GitHub refused {Describe(url)} ({(int)response.StatusCode}): {GitHubMessage(text)}");

@@ -1,51 +1,71 @@
 <Window x:Class="DrangedAddons.GitHubTokenWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="GitHub token" Width="600" SizeToContent="Height" ResizeMode="NoResize"
+        Title="GitHub sign-in" Width="600" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="Segoe UI" FontSize="13">
     <StackPanel Margin="24,20">
-        <TextBlock Text="GitHub token" FontSize="20" FontWeight="SemiBold"/>
+        <TextBlock Text="GitHub sign-in" FontSize="20" FontWeight="SemiBold"/>
         <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
-                   Text="DrangedAddons checks GitHub for updates. Without signing in, GitHub allows 60 checks an hour, shared by everything on your internet connection. A free GitHub token raises that to 5,000 an hour (and lets the app check every minute)."/>
+                   Text="DrangedAddons checks GitHub for updates. Without signing in, GitHub allows 60 checks an hour, shared by everything on your internet connection. Signing in with a free GitHub account raises that to 5,000 an hour (and lets the app check every minute)."/>
 
-        <!-- Current status -->
+        <!-- Current status, and why a saved login isn't being used -->
         <Border Margin="0,16,0,0" Padding="12,10" CornerRadius="6"
                 Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
             <StackPanel>
-                <TextBlock x:Name="SourceText" FontWeight="SemiBold" Text="Checking…"/>
+                <TextBlock x:Name="SourceText" FontWeight="SemiBold" Text="Checking…" TextWrapping="Wrap"/>
                 <TextBlock x:Name="AllowanceText" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0"/>
+                <TextBlock x:Name="ProblemText" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
+                           Visibility="Collapsed"/>
             </StackPanel>
         </Border>
 
-        <!-- How to get one -->
-        <TextBlock Text="Get a free token" FontWeight="SemiBold" FontSize="15" Margin="0,20,0,6"/>
-        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" LineHeight="20"><Run Text="1.  Click "/><Run Text="Open GitHub" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/><Run Text=" and sign in (any free GitHub account works)."/><LineBreak/><Run Text="2.  Token name: "/><Run Text="DrangedAddons" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/><Run Text=". Resource owner: keep "/><Run Text="your own account" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/><Run Text=" (not DrangedAddons, which would need an admin to approve it)."/><LineBreak/><Run Text="3.  Expiration: pick a date (GitHub requires one; up to a year). When it expires, make a new one here."/><LineBreak/><Run Text="4.  Repository access: "/><Run Text="Public repositories" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/><Run Text=". Don't add any permissions; none are needed."/><LineBreak/><Run Text="5.  Click "/><Run Text="Generate token" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/><Run Text=", copy it, and paste it below."/></TextBlock>
-        <Button Content="Open GitHub" Style="{StaticResource Btn}" HorizontalAlignment="Left" Margin="0,10,0,0"
-                Click="OpenGitHub_Click"/>
-
-        <!-- Paste -->
-        <TextBlock Text="Paste your token" FontWeight="SemiBold" Margin="0,18,0,6"/>
-        <Border Background="{StaticResource Panel2Brush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
-                CornerRadius="6" Padding="8,0" Height="32">
-            <PasswordBox x:Name="TokenBox" Background="Transparent" BorderThickness="0" VerticalContentAlignment="Center"
-                         Foreground="{StaticResource TextBrush}" CaretBrush="{StaticResource TextBrush}"
-                         PasswordChanged="TokenBox_PasswordChanged"/>
-        </Border>
-        <TextBlock x:Name="MessageText" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
-        <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="12"
-                   Text="It's stored encrypted by Windows, readable only by your Windows account on this PC, and only ever sent to GitHub."/>
-
-        <DockPanel Margin="0,20,0,0">
-            <Button x:Name="RemoveButton" Content="Remove saved token" Style="{StaticResource GhostBtn}"
-                    DockPanel.Dock="Left" Click="Remove_Click" Visibility="Collapsed"/>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Close" Style="{StaticResource Btn}" MinWidth="90" IsCancel="True" Margin="0,0,8,0"
-                        Click="Close_Click"/>
-                <Button x:Name="SaveButton" Content="Save token" Style="{StaticResource AccentBtn}" MinWidth="110"
-                        IsDefault="True" IsEnabled="False" Click="Save_Click"/>
+        <!-- Sign in through the browser -->
+        <StackPanel x:Name="SignInPanel" Margin="0,16,0,0">
+            <Button x:Name="SignInButton" Content="Sign in with GitHub" Style="{StaticResource AccentBtn}" HorizontalAlignment="Left"
+                    Padding="22,8" Click="SignIn_Click"/>
+            <StackPanel x:Name="CodePanel" Visibility="Collapsed">
+                <TextBlock Text="Enter this code on GitHub, then approve DrangedAddons:" TextWrapping="Wrap"/>
+                <TextBox x:Name="CodeText" FontSize="26" FontWeight="SemiBold" FontFamily="Consolas" IsReadOnly="True"
+                         Background="Transparent" BorderThickness="0" Foreground="{StaticResource AccentBrush}" Margin="-2,6,0,8"/>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Copy code and open GitHub" Style="{StaticResource AccentBtn}" Click="OpenSignIn_Click"/>
+                    <Button Content="Cancel" Style="{StaticResource GhostBtn}" Margin="8,0,0,0" Click="CancelSignIn_Click"/>
+                </StackPanel>
+                <TextBlock Text="Waiting for you to approve it on GitHub…" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
             </StackPanel>
+        </StackPanel>
+
+        <TextBlock x:Name="MessageText" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed"/>
+
+        <!-- Or paste a token -->
+        <Button x:Name="UseTokenButton" Content="Use a token instead…" Style="{StaticResource GhostBtn}" HorizontalAlignment="Left"
+                Margin="0,14,0,0" Click="UseToken_Click"/>
+        <StackPanel x:Name="TokenPanel" Visibility="Collapsed">
+            <TextBlock Text="Use a token" FontWeight="SemiBold" FontSize="15" Margin="0,18,0,6"/>
+            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" LineHeight="20"><Run Text="1.  Click "/><Run Text="Make a token" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/><Run Text=" and sign in (any free GitHub account works)."/><LineBreak/><Run Text="2.  Resource owner: keep "/><Run Text="your own account" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/><Run Text=" (not DrangedAddons)."/><LineBreak/><Run Text="3.  Expiration: "/><Run Text="a year or less" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/><Run Text=". Organisations can refuse tokens that last longer or never expire."/><LineBreak/><Run Text="4.  Repository access: "/><Run Text="Public repositories" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/><Run Text=". No permissions are needed."/><LineBreak/><Run Text="5.  Click "/><Run Text="Generate token" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/><Run Text=", copy it, and paste it below."/></TextBlock>
+            <DockPanel Margin="0,10,0,0">
+                <Button DockPanel.Dock="Left" Content="Make a token" Style="{StaticResource Btn}" Margin="0,0,8,0" Click="OpenGitHub_Click"/>
+                <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Save token" Style="{StaticResource AccentBtn}" MinWidth="100"
+                        Margin="8,0,0,0" IsDefault="True" IsEnabled="False" Click="Save_Click"/>
+                <Border Background="{StaticResource Panel2Brush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                        CornerRadius="6" Padding="8,0" Height="32">
+                    <PasswordBox x:Name="TokenBox" Background="Transparent" BorderThickness="0" VerticalContentAlignment="Center"
+                                 Foreground="{StaticResource TextBrush}" CaretBrush="{StaticResource TextBrush}"
+                                 PasswordChanged="TokenBox_PasswordChanged" ToolTip="Paste your token here"/>
+                </Border>
+            </DockPanel>
+        </StackPanel>
+
+        <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,16,0,0" FontSize="12"
+                   Text="Your login is stored encrypted by Windows, readable only by your Windows account on this PC, and only ever sent to GitHub."/>
+
+        <DockPanel Margin="0,16,0,0">
+            <Button x:Name="RemoveButton" Content="Sign out" Style="{StaticResource GhostBtn}" DockPanel.Dock="Left"
+                    Click="Remove_Click" Visibility="Collapsed" ToolTip="Removes the login saved in DrangedAddons"/>
+            <Button Content="Close" Style="{StaticResource Btn}" MinWidth="90" HorizontalAlignment="Right" IsCancel="True"
+                    Click="Close_Click"/>
         </DockPanel>
     </StackPanel>
 </Window>

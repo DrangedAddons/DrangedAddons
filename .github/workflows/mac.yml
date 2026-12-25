@@ -18,7 +18,8 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # Intel Macs build both zips fine; GitHub's Apple Silicon ones can be out of capacity for hours.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
